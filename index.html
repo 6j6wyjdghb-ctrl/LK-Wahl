@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LK-Stundenplaner – Oberstufe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+```
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+        animation: gradientShift 15s ease infinite;
+        background-size: 200% 200%;
+    }
+    
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        box-shadow: 0 30px 80px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.2);
+        overflow: hidden;
+    }
+    
+    .header {
+        background: linear-gradient(135deg, #1F4E79 0%, #2E5F99 100%);
+        color: white;
+        padding: 40px 30px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+        background-size: 50px 50px;
+        animation: moveGrid 20s linear infinite;
+    }
+    
+    @keyframes moveGrid {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(50px, 50px); }
+    }
+    
+    .header h1 {
+        font-size: 32px;
+        margin-bottom: 10px;
+        position: relative;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+    }
+    
+    .header p {
+        font-size: 15px;
+        opacity: 0.95;
+        position: relative;
+    }
+    
+    .tabs {
+        display: flex;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 50px;
+        overflow-x: auto;
+        padding: 6px;
+        gap: 4px;
+        margin: 20px auto;
+        max-width: fit-content;
+        box-shadow: 0 8px 32px rgba(31, 78, 121, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.5);
+        scrollbar-width: none;
+        position: sticky;
+        top: 20px;
+        z-index: 100;
+    }
+    
+    .tabs::-webkit-scrollbar {
+        display: none;
+    }
+    
+    .tab {
+        padding: 10px 18px;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        font-size: 13px;
+        font-weight: 600;
+        color: #6c757d;
+        white-space: nowrap;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        border-radius: 50px;
+        letter-spacing: 0.3px;
+    }
+    
+    .tab:hover {
+        background: rgba(31, 78, 121, 0.08);
+        color: #1F4E79;
+        transform: scale(1.05);
+    }
+    
+    .tab.active {
+        background: linear-gradient(135deg, #1F4E79 0%, #2E5F99 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(31, 78, 121, 0.3);
+        transform: scale(1);
+    }
+    
+    .tab.active:hover {
+        transform: scale(1.05);
+        box-shadow: 0 6px 16px rgba(31, 78, 121, 0.4);
+    }
+    
+    .tab-content {
+        display: none;
+        padding: 20px 30px 30px 30px;
+    }
+    
+    .tab-content.active {
+        display: block;
+    }
+    
+    .phase-section {
+        margin-bottom: 30px;
+    }
+    
+    .phase-section h2 {
+        color: #2E7D32;
+        font-size: 20px;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #E8F5E9;
+    }
+    
+    .subject-grid {
+        display: grid;
+        gap: 15px;
+    }
+    
+    .subject-row {
+        display: grid;
+        grid-template-columns: 150px 250px 150px 1fr;
+        gap: 15px;
+        align-items: center;
+        padding: 16px;
+        background: white;
+        border-radius: 12px;
+        border-left: 4px solid #ddd;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    
+    .subject-row:hover {
+        transform: translateX(4px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .subject-row.hauptfach { 
+        border-left-color: #2196F3;
+        background: linear-gradient(to right, rgba(33, 150, 243, 0.03), white);
+    }
+    .subject-row.nebenfach { 
+        border-left-color: #FFC107;
+        background: linear-gradient(to right, rgba(255, 193, 7, 0.03), white);
+    }
+    .subject-row.sonderfach { 
+        border-left-color: #9C27B0;
+        background: linear-gradient(to right, rgba(156, 39, 176, 0.03), white);
+    }
+    .subject-row.pflichtfach { 
+        border-left-color: #4CAF50;
+        background: linear-gradient(to right, rgba(76, 175, 80, 0.03), white);
+    }
+    
+    .subject-category {
+        font-size: 12px;
+        color: #666;
+        font-weight: 500;
+    }
+    
+    .subject-name {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    select {
+        padding: 10px 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        background: white;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    
+    select:hover {
+        border-color: #1F4E79;
+        box-shadow: 0 2px 6px rgba(31, 78, 121, 0.15);
+    }
+    
+    select:focus {
+        outline: none;
+        border-color: #FFD700;
+        box-shadow: 0 0 0 4px rgba(255, 215, 0, 0.2);
+        transform: scale(1.02);
+    }
+    
+    select:disabled {
+        background: #f5f5f5;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+    
+    .hint {
+        font-size: 12px;
+        color: #666;
+        line-height: 1.4;
+    }
+    
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 30px;
+    }
+    
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 24px;
+        border-radius: 16px;
+        text-align: center;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 3s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 12px 24px rgba(102, 126, 234, 0.4);
+    }
+    
+    .stat-card.warning {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+    }
+    
+    .stat-card.warning:hover {
+        box-shadow: 0 12px 24px rgba(245, 87, 108, 0.4);
+    }
+    
+    .stat-card.success {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3);
+    }
+    
+    .stat-card.success:hover {
+        box-shadow: 0 12px 24px rgba(79, 172, 254, 0.4);
+    }
+    
+    .stat-label {
+        font-size: 13px;
+        opacity: 0.95;
+        margin-bottom: 10px;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        position: relative;
+    }
+    
+    .stat-value {
+        font-size: 36px;
+        font-weight: 700;
+        position: relative;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .rules-section {
+        margin-top: 30px;
+        padding: 24px;
+        background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.06);
+    }
+    
+    .rules-section h3 {
+        color: #1F4E79;
+        margin-bottom: 20px;
+        font-size: 20px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .rule {
+        display: flex;
+        align-items: center;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+        background: white;
+        border-radius: 10px;
+        border-left: 4px solid #ddd;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    
+    .rule:hover {
+        transform: translateX(4px);
+        box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+    
+    .rule.valid {
+        border-left-color: #4CAF50;
+        background: linear-gradient(to right, rgba(76, 175, 80, 0.08), white);
+    }
+    
+    .rule.invalid {
+        border-left-color: #f44336;
+        background: linear-gradient(to right, rgba(244, 67, 54, 0.08), white);
+    }
+    
+    .rule.pending {
+        border-left-color: #FF9800;
+        background: linear-gradient(to right, rgba(255, 152, 0, 0.08), white);
+    }
+    
+    .rule-icon {
+        margin-right: 14px;
+        font-size: 22px;
+        min-width: 24px;
+        text-align: center;
+    }
+    
+    .rule-text {
+        flex: 1;
+        font-size: 14px;
+        color: #333;
+        font-weight: 500;
+    }
+    
+    .export-btn {
+        margin-top: 24px;
+        padding: 14px 32px;
+        background: linear-gradient(135deg, #1F4E79 0%, #2E5F99 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 12px rgba(31, 78, 121, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .export-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        transition: left 0.5s;
+    }
+    
+    .export-btn:hover::before {
+        left: 100%;
+    }
+    
+    .export-btn:hover {
+        background: linear-gradient(135deg, #2E5F99 0%, #3D6FA8 100%);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(31, 78, 121, 0.4);
+    }
+    
+    .export-btn:active {
+        transform: translateY(-1px);
+    }
+    
+    .legend {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        margin-top: 24px;
+        padding: 20px;
+        background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+        border-radius: 12px;
+        font-size: 13px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.06);
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+    }
+    
+    .legend-color {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    
+    @media (max-width: 768px) {
+        .subject-row {
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+        
+        .tabs {
+            flex-direction: column;
+        }
+    }
+</style>
+```
+
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 LK-Stundenplaner – Oberstufe</h1>
+            <p>Plane deine Leistungskurse und Grundkurse für die Q-Phase</p>
+        </div>
+
+```
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab(0)">📚 E-Phase</button>
+        <button class="tab" onclick="switchTab(1)">1️⃣ Konfig 1</button>
+        <button class="tab" onclick="switchTab(2)">2️⃣ Konfig 2</button>
+        <button class="tab" onclick="switchTab(3)">3️⃣ Konfig 3</button>
+        <button class="tab" onclick="switchTab(4)">4️⃣ Konfig 4</button>
+        <button class="tab" onclick="switchTab(5)">5️⃣ Konfig 5</button>
+        <button class="tab" onclick="switchTab(6)">📊 Übersicht</button>
+    </div>
+    
+    <div id="ephase" class="tab-content active">
+        <div class="phase-section">
+            <h2>📚 E-Phase: Aktuelle Stundenbelegung</h2>
+            <div class="subject-grid" id="ephase-grid"></div>
+            <div class="stats" id="ephase-stats"></div>
+        </div>
+    </div>
+    
+    <div id="config1" class="tab-content">
+        <div class="phase-section">
+            <h2>📖 Konfiguration 1: Q-Phase Planung</h2>
+            <div class="subject-grid" id="config1-grid"></div>
+            <div class="stats" id="config1-stats"></div>
+            <div class="rules-section" id="config1-rules"></div>
+        </div>
+    </div>
+    
+    <div id="config2" class="tab-content">
+        <div class="phase-section">
+            <h2>📖 Konfiguration 2: Q-Phase Planung</h2>
+            <div class="subject-grid" id="config2-grid"></div>
+            <div class="stats" id="config2-stats"></div>
+            <div class="rules-section" id="config2-rules"></div>
+        </div>
+    </div>
+    
+    <div id="config3" class="tab-content">
+        <div class="phase-section">
+            <h2>📖 Konfiguration 3: Q-Phase Planung</h2>
+            <div class="subject-grid" id="config3-grid"></div>
+            <div class="stats" id="config3-stats"></div>
+            <div class="rules-section" id="config3-rules"></div>
+        </div>
+    </div>
+    
+    <div id="config4" class="tab-content">
+        <div class="phase-section">
+            <h2>📖 Konfiguration 4: Q-Phase Planung</h2>
+            <div class="subject-grid" id="config4-grid"></div>
+            <div class="stats" id="config4-stats"></div>
+            <div class="rules-section" id="config4-rules"></div>
+        </div>
+    </div>
+    
+    <div id="config5" class="tab-content">
+        <div class="phase-section">
+            <h2>📖 Konfiguration 5: Q-Phase Planung</h2>
+            <div class="subject-grid" id="config5-grid"></div>
+            <div class="stats" id="config5-stats"></div>
+            <div class="rules-section" id="config5-rules"></div>
+        </div>
+    </div>
+    
+    <div id="overview" class="tab-content">
+        <div class="phase-section">
+            <h2>📊 Gesamtübersicht aller Konfigurationen</h2>
+            <div id="overview-content"></div>
+            <button class="export-btn" onclick="exportData()">📥 Als JSON exportieren</button>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #FFD700;"></div>
+                    <span>LK (5 Std.)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2E75B6;"></div>
+                    <span>GK (2-4 Std.)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #595959;"></div>
+                    <span>Abgewählt (0 Std.)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const subjects = [
+        { cat: 'Hauptfach', name: 'Deutsch', ep: [3.5], qOpts: [4, 5], lk1: true },
+        { cat: 'Hauptfach', name: 'Englisch', ep: [3], qOpts: [4, 5], lk1: true },
+        { cat: 'Sonderfach', name: '2. Fremdsprache', ep: [3, 4], qOpts: [0, 3, 4, 5], lk1: true, special: 'fs2' },
+        { cat: 'Sonderfach', name: '3. Fremdsprache', ep: [0, 4], qOpts: [0, 4], lk1: false },
+        { cat: 'Nebenfach', name: 'Musik / DS / Kunst 1', ep: [2], qOpts: [3, 5], lk1: false },
+        { cat: 'Nebenfach', name: 'Musik / DS / Kunst 2', ep: [0, 2], qOpts: [0, 3], lk1: false },
+        { cat: 'Sonderfach', name: 'WiWi / PoWi', ep: [2, 3], qOpts: [3, 4, 5], lk1: false },
+        { cat: 'Nebenfach', name: 'Geschichte', ep: [2], qOpts: [3, 5], lk1: false },
+        { cat: 'Nebenfach opt.', name: 'Geographie', ep: [0, 2], qOpts: [0, 3, 5], lk1: false },
+        { cat: 'Nebenfach opt.', name: 'Philosophie', ep: [0, 2], qOpts: [0, 3], lk1: false },
+        { cat: 'Nebenfach', name: 'Ethik / Religion', ep: [2], qOpts: [3, 5], lk1: false },
+        { cat: 'Hauptfach', name: 'Mathe', ep: [4], qOpts: [4, 5], lk1: true },
+        { cat: 'Nebenfach opt.', name: 'Chemie', ep: [2], qOpts: [0, 3, 5], lk1: true, nawi: true },
+        { cat: 'Nebenfach opt.', name: 'Biologie', ep: [2], qOpts: [0, 3, 5], lk1: true, nawi: true },
+        { cat: 'Nebenfach opt.', name: 'Physik', ep: [2], qOpts: [0, 3, 5], lk1: true, nawi: true },
+        { cat: 'Nebenfach opt.', name: 'Informatik', ep: [0, 2], qOpts: [0, 3, 5], lk1: false, nawi: true },
+        { cat: 'Nebenfach opt.', name: 'Sport', ep: [2], qOpts: [0, 2, 3, 5], lk1: false, special: 'sport' },
+        { cat: 'Pflichtfach', name: 'KL', ep: [0.5], qOpts: [0.5], lk1: false }
+    ];
+
+    let data = {
+        ephase: {},
+        configs: [{}, {}, {}, {}, {}]
+    };
+
+    // Initialize with default E-Phase values
+    subjects.forEach(s => {
+        if (s.ep.length === 1) {
+            data.ephase[s.name] = s.ep[0];
+        }
+        // KL is always 0.5 in all configs too
+        if (s.name === 'KL') {
+            for (let i = 0; i < 5; i++) {
+                data.configs[i][s.name] = 0.5;
+            }
+        }
+    });
+
+    function initializeUI() {
+        // E-Phase
+        const ephaseGrid = document.getElementById('ephase-grid');
+        subjects.forEach(s => {
+            const row = createSubjectRow(s, 'ephase', -1);
+            ephaseGrid.appendChild(row);
+        });
+        updateEPhaseStats();
+
+        // Configs
+        for (let i = 0; i < 5; i++) {
+            const grid = document.getElementById(`config${i+1}-grid`);
+            subjects.forEach(s => {
+                const row = createSubjectRow(s, 'config', i);
+                grid.appendChild(row);
+            });
+            updateConfigStats(i);
+        }
+    }
+
+    function createSubjectRow(subject, phase, configIdx) {
+        const row = document.createElement('div');
+        row.className = `subject-row ${subject.cat.toLowerCase().replace(' ', '')}`;
+
+        const category = document.createElement('div');
+        category.className = 'subject-category';
+        category.textContent = subject.cat;
+
+        const name = document.createElement('div');
+        name.className = 'subject-name';
+        name.textContent = subject.name;
+
+        const select = document.createElement('select');
+        const opts = phase === 'ephase' ? subject.ep : subject.qOpts;
+        
+        // Add empty option
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '– Wählen –';
+        select.appendChild(emptyOpt);
+
+        opts.forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt;
+            option.textContent = opt + ' Std.';
+            select.appendChild(option);
+        });
+
+        // Set value if exists
+        if (phase === 'ephase' && data.ephase[subject.name] !== undefined) {
+            select.value = data.ephase[subject.name];
+            if (opts.length === 1) {
+                select.disabled = true;
+            }
+        } else if (phase === 'config' && data.configs[configIdx][subject.name] !== undefined) {
+            select.value = data.configs[configIdx][subject.name];
+            if (opts.length === 1 || subject.name === 'KL') {
+                select.disabled = true;
+            }
+        }
+
+        select.addEventListener('change', (e) => {
+            if (phase === 'ephase') {
+                data.ephase[subject.name] = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                updateEPhaseStats();
+                updateAllConfigsAvailability();
+            } else {
+                data.configs[configIdx][subject.name] = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                updateConfigStats(configIdx);
+            }
+        });
+
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = getHint(subject, phase);
+
+        row.appendChild(category);
+        row.appendChild(name);
+        row.appendChild(select);
+        row.appendChild(hint);
+
+        return row;
+    }
+
+    function getHint(subject, phase) {
+        if (phase === 'ephase') {
+            if (subject.name === 'KL') return 'Fest: 0,5 Std. | Keine Klausur';
+            if (subject.name === '2. Fremdsprache') return 'EP nur 3 oder 4 Std! | 2 Klausuren';
+            if (subject.name === 'Sport') return 'Immer 1 Klausur';
+            return subject.ep.length > 1 ? 'Wählbar' : 'Fest';
+        } else {
+            if (subject.lk1) return 'LK1-fähig | 5 Std. = LK';
+            if (subject.name === 'Philosophie') return 'Kein LK möglich';
+            if (subject.name === 'Sport') return 'Immer 1 Klausur | 5 Std. = LK';
+            return subject.qOpts.includes(5) ? '5 Std. = LK' : 'Nur GK';
+        }
+    }
+
+    function updateEPhaseStats() {
+        const statsDiv = document.getElementById('ephase-stats');
+        
+        let totalHours = 0;
+        let klausuren = 0;
+        let filledCount = 0;
+
+        subjects.forEach(s => {
+            const value = data.ephase[s.name];
+            if (value !== undefined && value !== '') {
+                totalHours += parseFloat(value);
+                filledCount++;
+                
+                // E-Phase Klausuren
+                if (s.name === 'KL') klausuren += 0;
+                else if (['Deutsch', 'Englisch', 'Mathe'].includes(s.name)) klausuren += 2;
+                else if (s.name === 'Sport') klausuren += 1;
+                else if (s.name === '2. Fremdsprache') klausuren += value === 0 ? 0 : 2;
+                else if (s.name === '3. Fremdsprache') klausuren += value === 0 ? 0 : 2;
+                else if (s.name === 'WiWi / PoWi') klausuren += value === 0 ? 0 : 1;
+                else if (s.name === 'Geschichte' || s.name === 'Ethik / Religion') klausuren += 1;
+                else if (s.name === 'Musik / DS / Kunst 1') klausuren += 1;
+                else if (s.name === 'Musik / DS / Kunst 2') klausuren += value === 0 ? 0 : 1;
+                else if (['Chemie', 'Biologie', 'Physik'].includes(s.name)) klausuren += 1;
+                else if (['Informatik', 'Geographie', 'Philosophie'].includes(s.name)) klausuren += value === 0 ? 0 : 1;
+            }
+        });
+
+        statsDiv.innerHTML = `
+            <div class="stat-card">
+                <div class="stat-label">Gesamtstunden/Woche</div>
+                <div class="stat-value">${totalHours.toFixed(1)}</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-label">Ausgefüllte Fächer</div>
+                <div class="stat-value">${filledCount}/${subjects.length}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Klausuren/Halbjahr</div>
+                <div class="stat-value">${klausuren}</div>
+            </div>
+        `;
+    }
+
+    function updateAllConfigsAvailability() {
+        // Update all config dropdowns based on E-Phase selections
+        for (let i = 0; i < 5; i++) {
+            const grid = document.getElementById(`config${i+1}-grid`);
+            const selects = grid.querySelectorAll('select');
+            subjects.forEach((s, idx) => {
+                const select = selects[idx];
+                const epValue = data.ephase[s.name];
+                
+                // Regel 5: If EP = 0, Q must be 0 (except Sport)
+                if (epValue === 0 && s.name !== 'Sport') {
+                    select.value = 0;
+                    select.disabled = true;
+                    data.configs[i][s.name] = 0;
+                } else {
+                    select.disabled = s.qOpts.length === 1;
+                }
+
+                // Regel 6: 2. FS special rules
+                if (s.special === 'fs2' && epValue === 4) {
+                    // Can only choose 4
+                    Array.from(select.options).forEach(opt => {
+                        if (opt.value !== '' && opt.value !== '4') {
+                            opt.disabled = true;
+                        }
+                    });
+                }
+            });
+            updateConfigStats(i);
+        }
+    }
+
+    function updateConfigStats(configIdx) {
+        const config = data.configs[configIdx];
+        const statsDiv = document.getElementById(`config${configIdx+1}-stats`);
+        const rulesDiv = document.getElementById(`config${configIdx+1}-rules`);
+
+        // Calculate stats
+        let totalHours = 0;
+        let lkCount = 0;
+        let klausuren = 0;
+        let filledCount = 0;
+
+        subjects.forEach(s => {
+            const value = config[s.name];
+            if (value !== undefined && value !== '') {
+                totalHours += parseFloat(value);
+                filledCount++;
+                if (value === 5) lkCount++;
+                
+                // Klausuren
+                if (s.name === 'KL') klausuren += 0;
+                else if (['Deutsch', 'Englisch', 'Mathe'].includes(s.name)) klausuren += 2;
+                else if (s.name === 'Sport') klausuren += value === 5 ? 2 : 1;
+                else if (s.name === '2. Fremdsprache') klausuren += value === 0 ? 0 : (value === 3 ? 1 : 2);
+                else if (s.name === '3. Fremdsprache') klausuren += value === 0 ? 0 : 2;
+                else if (s.name === 'WiWi / PoWi') klausuren += value === 3 ? 1 : 2;
+                else if (value === 5) klausuren += 2;
+                else if (value > 0) klausuren += 1;
+            }
+        });
+
+        // Display stats
+        statsDiv.innerHTML = `
+            <div class="stat-card">
+                <div class="stat-label">Gesamtstunden/Woche</div>
+                <div class="stat-value">${totalHours.toFixed(1)}</div>
+            </div>
+            <div class="stat-card ${lkCount === 2 ? 'success' : 'warning'}">
+                <div class="stat-label">Anzahl LKs</div>
+                <div class="stat-value">${lkCount}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Klausuren/Halbjahr</div>
+                <div class="stat-value">${klausuren}</div>
+            </div>
+        `;
+
+        // Check rules
+        const rules = checkRules(configIdx);
+        displayRules(rulesDiv, rules, filledCount);
+    }
+
+    function checkRules(configIdx) {
+        const config = data.configs[configIdx];
+        const filled = subjects.filter(s => config[s.name] !== undefined && config[s.name] !== '').length;
+        const allFilled = filled >= subjects.length - 1; // -1 for KL
+
+        const rules = [
+            { name: 'Regel 1: Genau 2 LKs gewählt', valid: null, pending: !allFilled },
+            { name: 'Regel 2: Mind. 1 NaWi (Ch/Bio/Phy/Info)', valid: null, pending: !allFilled },
+            { name: 'Regel 3: 2. FS abgewählt → mind. 2 NaWi', valid: null, pending: !allFilled },
+            { name: 'Regel 4: Alle Felder ausgefüllt', valid: allFilled, pending: false },
+            { name: 'Regel 5: E-Phase 0 → Q-Phase 0 (außer Sport)', valid: null, pending: !allFilled },
+            { name: 'Regel 6: 2. FS Regeln', valid: null, pending: !allFilled },
+            { name: 'Regel 7: Mind. 1 LK1-Fach als LK', valid: null, pending: !allFilled }
+        ];
+
+        if (!allFilled) return rules;
+
+        // R1: Exactly 2 LKs
+        const lkCount = subjects.filter(s => config[s.name] === 5).length;
+        rules[0].valid = lkCount === 2;
+
+        // R2: At least 1 NaWi
+        const nawiCount = subjects.filter(s => s.nawi && config[s.name] > 0).length;
+        rules[1].valid = nawiCount >= 1;
+
+        // R3: If FS = 0, need ≥2 NaWi
+        const fs2Value = config['2. Fremdsprache'];
+        rules[2].valid = fs2Value === 0 ? nawiCount >= 2 : true;
+
+        // R5: EP=0 → Q=0 (except Sport)
+        let r5Valid = true;
+        subjects.forEach(s => {
+            if (s.name !== 'Sport' && data.ephase[s.name] === 0 && config[s.name] !== 0) {
+                r5Valid = false;
+            }
+        });
+        rules[4].valid = r5Valid;
+
+        // R6: 2. FS rules
+        const fs2EP = data.ephase['2. Fremdsprache'];
+        let r6Valid = true;
+        if (fs2EP === 3) {
+            r6Valid = [0, 3, 5].includes(fs2Value);
+        } else if (fs2EP === 4) {
+            r6Valid = fs2Value === 4;
+        }
+        rules[5].valid = r6Valid;
+
+        // R7: At least 1 LK1 subject as LK
+        const lk1Count = subjects.filter(s => s.lk1 && config[s.name] === 5).length;
+        rules[6].valid = lk1Count >= 1;
+
+        return rules;
+    }
+
+    function displayRules(rulesDiv, rules, filledCount) {
+        const allValid = rules.every(r => r.valid === true || r.pending);
+        
+        let html = '<h3>✦ Regelprüfung</h3>';
+        
+        rules.forEach(r => {
+            const status = r.pending ? 'pending' : (r.valid ? 'valid' : 'invalid');
+            const icon = r.pending ? '⏳' : (r.valid ? '✓' : '✗');
+            const statusText = r.pending ? ' Noch nicht ausgefüllt' : (r.valid ? ' OK' : ' Fehler');
+            
+            html += `
+                <div class="rule ${status}">
+                    <span class="rule-icon">${icon}</span>
+                    <span class="rule-text">${r.name}${statusText}</span>
+                </div>
+            `;
+        });
+
+        if (filledCount >= subjects.length - 1) {
+            const resultClass = allValid ? 'valid' : 'invalid';
+            const resultIcon = allValid ? '⭐' : '⚠️';
+            const resultText = allValid ? 'Alle Regeln erfüllt!' : 'Einige Regeln verletzt';
+            
+            html += `
+                <div class="rule ${resultClass}" style="margin-top: 15px; font-weight: bold;">
+                    <span class="rule-icon">${resultIcon}</span>
+                    <span class="rule-text">Gesamtergebnis: ${resultText}</span>
+                </div>
+            `;
+        }
+
+        rulesDiv.innerHTML = html;
+    }
+
+    function switchTab(index) {
+        document.querySelectorAll('.tab').forEach((tab, i) => {
+            tab.classList.toggle('active', i === index);
+        });
+        
+        document.querySelectorAll('.tab-content').forEach((content, i) => {
+            content.classList.toggle('active', i === index);
+        });
+
+        if (index === 6) {
+            updateOverview();
+        }
+    }
+
+    function updateOverview() {
+        const overview = document.getElementById('overview-content');
+        let html = '<table style="width: 100%; border-collapse: collapse; margin-top: 20px;">';
+        html += '<thead><tr style="background: #1F4E79; color: white;"><th style="padding: 12px; text-align: left;">Fach</th><th style="padding: 12px;">E-Phase</th>';
+        
+        for (let i = 1; i <= 5; i++) {
+            html += `<th style="padding: 12px;">Konfig ${i}</th>`;
+        }
+        html += '</tr></thead><tbody>';
+
+        subjects.forEach(s => {
+            html += `<tr style="border-bottom: 1px solid #ddd;"><td style="padding: 12px; font-weight: 600;">${s.name}</td>`;
+            html += `<td style="padding: 12px; text-align: center; background: ${getColor(data.ephase[s.name])}">${data.ephase[s.name] || '–'}</td>`;
+            
+            for (let i = 0; i < 5; i++) {
+                const val = data.configs[i][s.name];
+                html += `<td style="padding: 12px; text-align: center; background: ${getColor(val)}">${val !== undefined ? val : '–'}</td>`;
+            }
+            html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+        overview.innerHTML = html;
+    }
+
+    function getColor(value) {
+        if (value === undefined || value === '') return '#fff';
+        if (value === 0) return '#595959; color: white;';
+        if (value === 5) return '#FFD700;';
+        return '#2E75B6; color: white;';
+    }
+
+    function exportData() {
+        const json = JSON.stringify(data, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'lk-stundenplaner-export.json';
+        a.click();
+    }
+
+    // Initialize on load
+    initializeUI();
+</script>
+```
+
+</body>
+</html>
